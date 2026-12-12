@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "coating-analyzer"
+version = "1.0.0"
+description = "Oxide content, porosity and thickness of thermal-spray coatings from SEM-BSE images"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Atakan Özcan" }]
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy", "scikit-image", "pillow", "tifffile", "matplotlib", "PySide6"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pyinstaller"]
+
+[project.scripts]
+coating-analyzer-cli = "coating_analyzer.cli:main"
+
+[project.gui-scripts]
+coating-analyzer = "coating_analyzer.gui.main_window:main"
+
+[tool.setuptools]
+packages = ["coating_analyzer", "coating_analyzer.gui"]
+
+[tool.setuptools.package-data]
+coating_analyzer = ["assets/*"]

@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+build/*/
+!build/*.bat
+!build/*.sh
+dist/
+*.egg-info/
+Coating_results/
+*.tif
+*.tiff
