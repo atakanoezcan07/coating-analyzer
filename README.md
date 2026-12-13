@@ -69,6 +69,14 @@ python -m pytest tests/test_synthetic.py
 
 Build the app with `build/build_windows.bat` (Windows) or `build/build_mac.sh` (macOS). Pushing a tag `v*` builds both on GitHub Actions and attaches them to the release.
 
+## Citation
+
+If you use Coating Analyzer in published work, please cite:
+
+> Özcan, A. (2026). *Coating Analyzer* (Version 1.1.0) [Computer software]. https://github.com/atakanoezcan07/coating-analyzer
+
+GitHub's **Cite this repository** button (from `CITATION.cff`) gives the same reference in APA and BibTeX format.
+
 ## Reference
 
 J. Saaedi, T.W. Coyle, S. Mirdamadi, H. Arabi, J. Mostaghimi, *Phase formation in a Ni-50Cr HVOF coating*, Surface & Coatings Technology 202 (2008) 5804-5811. https://doi.org/10.1016/j.surfcoat.2008.05.056
