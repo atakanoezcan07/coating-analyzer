@@ -7,7 +7,7 @@ authors:
   - family-names: "Özcan"
     given-names: "Atakan"
     affiliation: "RWTH Aachen University"
-version: "1.1.0"
+version: "1.1.1"
 date-released: "2026-12-13"
 license: MIT
 repository-code: "https://github.com/atakanoezcan07/coating-analyzer"

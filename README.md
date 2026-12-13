@@ -73,7 +73,7 @@ Build the app with `build/build_windows.bat` (Windows) or `build/build_mac.sh` (
 
 If you use Coating Analyzer in published work, please cite:
 
-> Özcan, A. (2026). *Coating Analyzer* (Version 1.1.0) [Computer software]. https://github.com/atakanoezcan07/coating-analyzer
+> Özcan, A. (2026). *Coating Analyzer* (Version 1.1.1) [Computer software]. https://github.com/atakanoezcan07/coating-analyzer
 
 GitHub's **Cite this repository** button (from `CITATION.cff`) gives the same reference in APA and BibTeX format.
 
