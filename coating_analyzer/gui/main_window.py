@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDia
                                QListWidgetItem, QMainWindow, QMessageBox, QProgressDialog, QPushButton,
                                QScrollArea, QSlider, QSpinBox, QSplitter, QStyle, QToolBar, QVBoxLayout, QWidget)
 
-from .. import __version__, analysis, eds, export, imageio, multiotsu, render
+from .. import __version__, analysis, eds, export, imageio, render
 from ..normalize import normalize
 from .image_view import ImageView
 
@@ -194,7 +194,7 @@ class MainWindow(QMainWindow):
         self.settings = QSettings("CoatingAnalyzer", "CoatingAnalyzer")
         self.pool = QThreadPool.globalInstance()
         self.paths, self.cache, self.polygons, self.px_given = [], {}, {}, {}
-        self.current, self.prep, self.otsu, self.result = None, None, None, None
+        self.current, self.prep, self.result = None, None, None
         self.ox_source = "Saaedi et al. 2008"
         self._busy = 0
         self._build()
@@ -259,14 +259,6 @@ class MainWindow(QMainWindow):
         side = QWidget()
         sl = QVBoxLayout(side)
 
-        g = QGroupBox("Method")
-        f = QFormLayout(g)
-        self.method = QComboBox()
-        self.method.addItems(["Thresholds (matrix peak offsets)", "Multi-Otsu (automatic)"])
-        self.method.currentIndexChanged.connect(self.method_changed)
-        f.addRow(self.method)
-        sl.addWidget(g)
-
         g = QGroupBox("Image")
         f = QFormLayout(g)
         self.px = QDoubleSpinBox()
@@ -314,15 +306,6 @@ class MainWindow(QMainWindow):
         f.addRow(self.eds_label)
         f.addRow("Pores", self.pore)
         sl.addWidget(self.thr_group)
-
-        self.otsu_group = QGroupBox("Multi-Otsu")
-        f = QFormLayout(self.otsu_group)
-        self.weighting = QComboBox()
-        self.weighting.addItems(["log", "linear"])
-        self.weighting.currentIndexChanged.connect(self.run_otsu)
-        f.addRow("Histogram weighting", self.weighting)
-        self.otsu_group.hide()
-        sl.addWidget(self.otsu_group)
 
         g = QGroupBox("Grid and thickness")
         f = QFormLayout(g)
@@ -473,10 +456,7 @@ class MainWindow(QMainWindow):
         first = self.prep is None or self.prep.image.path != prep.image.path
         self.prep = prep
         self._set_px(prep.image)
-        if self.method.currentIndex() == 1:
-            self.run_otsu()
-        else:
-            self.refresh(fit=first)
+        self.refresh(fit=first)
 
     def _set_px(self, img):
         self.px.blockSignals(True)
@@ -552,23 +532,10 @@ class MainWindow(QMainWindow):
         self.eds_label.setText(f"<small>EDS calibration: peak-{c[0]} (r = {c[1]}, {c[2]})</small>" if c
                                else "<small>No EDS calibration saved.</small>")
 
-    def method_changed(self, i):
-        self.thr_group.setVisible(i == 0)
-        self.otsu_group.setVisible(i == 1)
-        if i == 1:
-            self.run_otsu()
-        else:
-            self.schedule()
-
     def grid_changed(self):
-        if self.method.currentIndex() == 1:
-            self.run_otsu()
-        else:
-            self.schedule()
+        self.schedule()
 
     def schedule(self, *_):
-        if self.method.currentIndex() == 1 and self.sender() is not self.view_mode:
-            return
         self.timer.start()
 
     # ---------------------------------------------------------------- preview
@@ -578,19 +545,6 @@ class MainWindow(QMainWindow):
             return
         px = prep.image.px_um
         mode = self.view_mode.currentIndex()
-        if self.method.currentIndex() == 1:
-            r = self.otsu
-            if r is None:
-                return
-            if mode == 0:
-                rgb = np.asarray(render.decorate(render.otsu_overlay(prep, r.t1, r.t2, r.white), prep,
-                                                 self.cols.value(), self.rows.value(), cells=r.cells))
-            elif mode == 2:
-                rgb = np.asarray(render.oxide_map(prep, r.t1, r.t2 - 1))
-            else:
-                rgb = prep.image.gray
-            self.view.set_image(rgb, fit=fit)
-            return
         p = self.params()
         res = analysis.measure(prep, p)
         self.result = res
@@ -626,50 +580,16 @@ class MainWindow(QMainWindow):
             + "".join(f"<br><span style='color:#b36b00'>⚠ {n}</span>" for n in notes))
         self.view_info.setText(f"  {prep.image.gray.shape[1]}×{prep.image.gray.shape[0]} px, {px:.5f} µm/px")
 
-    def run_otsu(self, *_):
-        prep = self.prep
-        if prep is None or self.method.currentIndex() != 1:
-            return
-        self._busy_on()
-        t = Task(multiotsu.measure, prep, self.weighting.currentText(), self.cols.value(), self.rows.value(),
-                 self.skip.value())
-        t.signals.done.connect(lambda r, prep=prep: self._otsu_done(prep, r))
-        t.signals.failed.connect(self._failed)
-        self.pool.start(t)
-
-    def _otsu_done(self, prep, r):
-        self._busy_off()
-        if prep is not self.prep:
-            return
-        self.otsu = r
-        self.refresh()
-        self.hist.plot(prep.counts, [(r.t1, "#0078ff"), (r.t2, "#ff9600"), (r.white, "#00dcdc")])
-        self.res_label.setText(
-            f"<b>{prep.image.sample} / {prep.image.title}</b><br>"
-            f"Matrix peak {r.peak}; Otsu t1 = {r.t1} (pore|oxide), t2 = {r.t2} (oxide|matrix), white ≥ {r.white}<br>"
-            f"= peak-{r.peak - r.t1} / peak-{r.peak - r.t2}<br>"
-            f"<span style='font-size:15px'><b>Oxide {r.oxide_pct:.2f} %</b></span> "
-            f"(±5 grey: {r.oxide_pct_thr_min:.2f}–{r.oxide_pct_thr_max:.2f}; 1 px edge: "
-            f"{r.oxide_pct_erode:.2f}–{r.oxide_pct_dilate:.2f})<br>"
-            f"Pores {r.pore_pct:.2f} % &nbsp; White {r.white_pct:.2f} % &nbsp; Saturated {r.saturated_pct:.2f} %<br>"
-            f"Cells ({len(r.cells)}): {r.cells_mean:.2f} ± {r.cells_sd:.2f} %"
-            + "".join(f"<br><span style='color:#b36b00'>⚠ {n}</span>" for n in prep.notes))
-
     # ---------------------------------------------------------------- saving
     def save_current(self):
         if self.prep is None:
             return
         out = self.out_dir()
         try:
-            if self.method.currentIndex() == 1:
-                if self.otsu is None:
-                    return
-                export.save_otsu(out, self.prep, self.otsu, self.cols.value(), self.rows.value())
-            else:
-                p = self.params()
-                export.save_threshold(out, self.prep, analysis.measure(self.prep, p), p)
-                self.settings.setValue("oxide", p.oxide)
-                self.settings.setValue("pore", p.pore)
+            p = self.params()
+            export.save_threshold(out, self.prep, analysis.measure(self.prep, p), p)
+            self.settings.setValue("oxide", p.oxide)
+            self.settings.setValue("pore", p.pore)
         except Exception as e:                                   # noqa: BLE001
             QMessageBox.warning(self, APP, f"Saving failed:\n{e}")
             return
@@ -680,21 +600,18 @@ class MainWindow(QMainWindow):
     def analyse_all(self):
         if not self.paths:
             return
-        otsu = self.method.currentIndex() == 1
-        mode = 0
-        if not otsu:
-            box = QMessageBox(self)
-            box.setWindowTitle("Analyse all images")
-            box.setText(f"Analyse {len(self.paths)} images and save the results.\nOxide threshold for every image:")
-            b_same = box.addButton(f"This value (peak-{self.oxide.value()})", QMessageBox.AcceptRole)
-            b_fwhm = box.addButton("2×FWHM of each image", QMessageBox.AcceptRole)
-            box.addButton(QMessageBox.Cancel)
-            box.exec()
-            if box.clickedButton() not in (b_same, b_fwhm):
-                return
-            mode = 0 if box.clickedButton() is b_same else 1
+        box = QMessageBox(self)
+        box.setWindowTitle("Analyse all images")
+        box.setText(f"Analyse {len(self.paths)} images and save the results.\nOxide threshold for every image:")
+        b_same = box.addButton(f"This value (peak-{self.oxide.value()})", QMessageBox.AcceptRole)
+        b_fwhm = box.addButton("2×FWHM of each image", QMessageBox.AcceptRole)
+        box.addButton(QMessageBox.Cancel)
+        box.exec()
+        if box.clickedButton() not in (b_same, b_fwhm):
+            return
+        mode = 0 if box.clickedButton() is b_same else 1
         params = self.params()
-        cfg = dict(phase=self.phase_key(), particles=self.particles.isChecked(), weighting=self.weighting.currentText(),
+        cfg = dict(phase=self.phase_key(), particles=self.particles.isChecked(),
                    cols=self.cols.value(), rows=self.rows.value(), skip=self.skip.value())
         out = self.out_dir()
         paths = list(self.paths)
@@ -714,14 +631,10 @@ class MainWindow(QMainWindow):
                     img = imageio.load(path, pxs.get(path))
                     poly = polys.get(path)
                     prep = analysis.prepare(img, cfg["phase"], poly, poly is None, cfg["particles"])
-                    if otsu:
-                        r = multiotsu.measure(prep, cfg["weighting"], cfg["cols"], cfg["rows"], cfg["skip"])
-                        export.save_otsu(out, prep, r, cfg["cols"], cfg["rows"])
-                    else:
-                        p = analysis.Params(**{**params.__dict__})
-                        if mode == 1:
-                            p.oxide, p.oxide_source = prep.auto_oxide, "2xFWHM"
-                        export.save_threshold(out, prep, analysis.measure(prep, p), p)
+                    p = analysis.Params(**{**params.__dict__})
+                    if mode == 1:
+                        p.oxide, p.oxide_source = prep.auto_oxide, "2xFWHM"
+                    export.save_threshold(out, prep, analysis.measure(prep, p), p)
                     done += 1
                 except Exception as e:                           # noqa: BLE001
                     errors.append(f"{path.name}: {e}")
@@ -785,7 +698,6 @@ class MainWindow(QMainWindow):
         except Exception as e:                                   # noqa: BLE001
             QMessageBox.warning(self, APP, f"Could not save the calibration table:\n{e}")
         self._update_eds_label()
-        self.method.setCurrentIndex(0)
         self.use_eds()
 
     # ---------------------------------------------------------------- normalisation

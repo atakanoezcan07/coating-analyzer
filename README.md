@@ -14,7 +14,6 @@ Get the latest version from the [Releases](../../releases) page:
 - **Automatic coating detection.** Finds the coating as a metal phase of the grey-level histogram. When the substrate is a second metal phase, it picks the one next to the mounting resin. You can also draw the region yourself.
 - **Oxide and pore classes** set relative to the coating matrix peak, after Saaedi et al. (2008). A live preview updates as you move the thresholds.
 - **Three ways to set the oxide threshold:** a fixed value, 2 × FWHM of the matrix peak, or an **EDS calibration**. The EDS calibration correlates the oxide fraction with an EDS oxygen map over a range of thresholds and shows the best match and its plateau.
-- **Multi-Otsu mode.** A fully automatic 3-class split of the coating histogram (pore / oxide / matrix), with uncertainty columns: threshold ± 5 and the oxide mask ± 1 px. Outlier images are flagged by comparing them with others at the same magnification.
 - **Foreign-particle filter.** Smooth grit or substrate fragments inside the coating are excluded instead of being counted as oxide.
 - **Thickness** measured along evenly spaced lines, with a warning when the coating reaches the image edge.
 - **Local oxide content** in a grid of cells (mean ± SD).
@@ -33,7 +32,6 @@ Tables in `<results>/`:
 | `summary.csv` | one row per image: matrix peak, thresholds, pore/oxide area %, oxide range, cell mean ± SD, thickness statistics, excluded particles |
 | `oxide_columns.csv` | one row per grid cell |
 | `thickness_lines.csv` | one row per thickness line |
-| `multiotsu_summary.csv`, `multiotsu_columns.csv` | Multi-Otsu results and flags |
 | `eds_calibrations.csv` | one row per EDS calibration |
 
 Running an image again replaces its rows.
@@ -55,7 +53,7 @@ The analysis is a port of the [Fiji macros](https://github.com/atakanoezcan07/se
 ## Command line
 
 ```
-coating-analyzer-cli images/ --out results --oxide 31          # or --oxide fwhm, --method otsu
+coating-analyzer-cli images/ --out results --oxide 31          # or --oxide fwhm
 coating-analyzer-cli --calibrate export/Mapping_1.tiff --out results
 coating-analyzer-cli --normalize images/ normalised/ --substrate 195 --matrix 230
 ```

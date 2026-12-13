@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from coating_analyzer import analysis, export, multiotsu
+from coating_analyzer import analysis, export
 from coating_analyzer.imageio import SemImage
 
 PX = 0.1          # um per pixel
@@ -51,24 +51,12 @@ def test_particle_excluded(tmp_path):
     assert res.oxide_pct == pytest.approx(expected, abs=0.1)
 
 
-def test_multiotsu_and_export(tmp_path):
+def test_export_rerun_replaces_row(tmp_path):
     img = make_image(tmp_path, RECTS)
-    for i in range(8):                            # pores, so that there are three classes
-        img.gray[300 + 20 * (i % 3):310 + 20 * (i % 3), 120 + 130 * i:132 + 130 * i] = 30
     prep = analysis.prepare(img)
-    r = multiotsu.measure(prep)
-    assert r.t1 < 180 < r.t2 <= 232
     p = analysis.Params()
     export.save_threshold(tmp_path / "out", prep, analysis.measure(prep, p), p)
-    export.save_otsu(tmp_path / "out", prep, r)
     export.save_threshold(tmp_path / "out", prep, analysis.measure(prep, p), p)   # re-run replaces the row
     rows = (tmp_path / "out" / "summary.csv").read_text().strip().splitlines()
     assert len(rows) == 2
     assert (tmp_path / "out" / "S1" / "S1_img_oxide.png").exists()
-
-
-def test_multiotsu3_two_level_histogram():
-    h = np.zeros(256)
-    h[50], h[120], h[220] = 100, 100, 1000
-    t1, t2 = multiotsu.multiotsu3(h, "linear")
-    assert 50 <= t1 < 120 <= t2 < 220           # class 0: v < t1 (as skimage)

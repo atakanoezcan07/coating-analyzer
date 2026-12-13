@@ -61,16 +61,6 @@ def class_overlay(prep, pore_off, ox_off, white=True):
     return rgb
 
 
-def otsu_overlay(prep, t1, t2, wt):
-    g = prep.image.gray
-    rgb = np.repeat(g[..., None], 3, axis=2).copy()
-    m = prep.coat.eroded
-    rgb[m & (g < t1)] = COLOURS["pore"]
-    rgb[m & (g >= t1) & (g < t2)] = COLOURS["mgc"]
-    rgb[m & (g >= wt)] = COLOURS["white"]
-    return rgb
-
-
 def decorate(rgb, prep, columns=0, rows=1, lines=None, cells=None, thickness=False):
     H = rgb.shape[0]
     lw = max(2, round(H / 700))

@@ -10,7 +10,7 @@ from PIL import Image
 PX_1000X_UM = 0.13724        # Phenom XL pixel size at 1000x for 3840 px wide images
 DATABARS = (135, 67)         # Phenom data bar heights (3840 / 1920 px wide images)
 IMAGE_EXT = {".tif", ".tiff", ".png", ".jpg", ".jpeg", ".bmp"}
-SKIP_WORDS = ("_oxide", "_thickness", "_scalebar", "_map", "_overlay", "_multiotsu", "Oxygen", "points)")
+SKIP_WORDS = ("_oxide", "_thickness", "_scalebar", "_map", "_overlay", "Oxygen", "points)")
 
 
 @dataclass

@@ -1,6 +1,6 @@
 """Batch analysis from the command line.
 
-    coating-analyzer-cli IMAGES_OR_FOLDERS... --out RESULTS [--method threshold|otsu]
+    coating-analyzer-cli IMAGES_OR_FOLDERS... --out RESULTS
                          [--oxide 31 | --oxide fwhm] [--pore 108] [--columns 10] [--rows 1]
                          [--lines 20] [--skip 50] [--coating auto|bright|dark] [--no-particles]
     coating-analyzer-cli --calibrate MAPPING_BSE.tiff --out RESULTS
@@ -10,7 +10,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import __version__, analysis, eds, export, imageio, multiotsu
+from . import __version__, analysis, eds, export, imageio
 from .normalize import normalize
 
 
@@ -18,7 +18,6 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="coating-analyzer-cli", description=__doc__.splitlines()[0])
     ap.add_argument("paths", nargs="*")
     ap.add_argument("--out", default="Coating_results")
-    ap.add_argument("--method", choices=["threshold", "otsu"], default="threshold")
     ap.add_argument("--oxide", default="31", help="grey levels below the matrix peak, or 'fwhm' (2 x FWHM)")
     ap.add_argument("--pore", type=int, default=108)
     ap.add_argument("--columns", type=int, default=10)
@@ -27,7 +26,6 @@ def main(argv=None):
     ap.add_argument("--skip", type=float, default=50)
     ap.add_argument("--coating", choices=["auto", "bright", "dark"], default="auto")
     ap.add_argument("--no-particles", action="store_true", help="do not exclude foreign particles")
-    ap.add_argument("--weighting", choices=["log", "linear"], default="log")
     ap.add_argument("--px", type=float, help="pixel size in um (default: metadata / file name)")
     ap.add_argument("-r", "--recursive", action="store_true")
     ap.add_argument("--no-images", action="store_true", help="tables only")
@@ -61,11 +59,6 @@ def main(argv=None):
     for i, path in enumerate(images, 1):
         img = imageio.load(path, a.px)
         prep = analysis.prepare(img, a.coating, particles=not a.no_particles)
-        if a.method == "otsu":
-            r = multiotsu.measure(prep, a.weighting, a.columns, a.rows, a.skip)
-            export.save_otsu(out, prep, r, a.columns, a.rows, images=not a.no_images)
-            print(f"[{i}/{len(images)}] {img.sample}/{img.title}: t1 {r.t1}, t2 {r.t2}, oxide {r.oxide_pct:.2f} %")
-            continue
         fwhm = a.oxide.lower() == "fwhm"
         p = analysis.Params(oxide=prep.auto_oxide if fwhm else int(a.oxide), pore=a.pore, columns=a.columns,
                             rows=a.rows, lines=a.lines, skip=a.skip, oxide_source="2xFWHM" if fwhm else "fixed")

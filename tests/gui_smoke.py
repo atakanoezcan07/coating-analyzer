@@ -27,15 +27,5 @@ for _ in range(20):
     app.processEvents()
     time.sleep(0.05)
 w.grab().save(str(out / "gui_thickness.png"))
-w.method.setCurrentIndex(1)
-t = time.time()
-while w.otsu is None and time.time() - t < 60:
-    app.processEvents()
-    time.sleep(0.05)
-w.view_mode.setCurrentIndex(0)
-for _ in range(30):
-    app.processEvents()
-    time.sleep(0.05)
-w.grab().save(str(out / "gui_otsu.png"))
-print("prep", w.prep is not None, "otsu", w.otsu is not None)
+print("prep", w.prep is not None, "result", w.result is not None)
 w.settings.clear()

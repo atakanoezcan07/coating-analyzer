@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import multiotsu, render
+from . import render
 from .analysis import class_limits
 
 SUMMARY = ["key", "sample", "image", "pixel_um", "matrix_peak", "matrix_FWHM", "oxide_threshold_below_peak",
@@ -15,11 +15,6 @@ SUMMARY = ["key", "sample", "image", "pixel_um", "matrix_peak", "matrix_FWHM", "
 CELLS = ["key", "sample", "image", "cell", "column", "row", "x_from_um", "x_to_um", "coating_area_um2",
          "pore_area_%", "oxide_area_%"]
 LINES = ["key", "sample", "image", "line", "x_um", "thickness_um", "note"]
-OTSU = ["key", "sample", "image", "pixel_um", "weighting", "matrix_peak", "otsu_t1", "otsu_t2",
-        "pore_threshold_below_peak", "oxide_threshold_below_peak", "coating_area_um2", "pore_area_%",
-        "oxide_area_%", "matrix_area_%", "white_area_%", "oxide_area_%_thr_min", "oxide_area_%_thr_max",
-        "oxide_area_%_erode1px", "oxide_area_%_dilate1px", "oxide_cells", "oxide_area_%_cells_mean",
-        "oxide_area_%_cells_SD", "saturated_%", "z_t1", "z_t2", "robust_z_t1", "robust_z_t2", "flag", "flag_reason"]
 EDS = ["key", "sample", "image", "eds_map", "matrix_peak", "matrix_FWHM", "best_threshold_below_peak", "best_r",
        "plateau_from", "plateau_to", "chosen_threshold_below_peak", "chosen_r", "oxide_grey_from",
        "oxide_grey_to", "oxide_area_%_map_area"]
@@ -105,48 +100,3 @@ def save_eds(out_dir, prep, cal, map_path, chosen):
         plateau_from=cal.plateau[0], plateau_to=cal.plateau[1], chosen_threshold_below_peak=chosen,
         chosen_r=_f(cal.r_at(chosen), 3), oxide_grey_from=pt, oxide_grey_to=prep.peak - chosen - 1,
         **{"oxide_area_%_map_area": _f(float(cal.oxide_pct[abs(cal.offsets - chosen).argmin()]))})])
-
-
-def save_otsu(out_dir, prep, res, columns=10, rows=1, images=True):
-    img = prep.image
-    key, px = image_key(img), img.px_um
-    tab, base = out_paths(out_dir, img, "_multiotsu")
-    ids = dict(key=key, sample=img.sample, image=img.title)
-    row = dict(ids, pixel_um=_f(px, 5), weighting=res.weighting, matrix_peak=res.peak, otsu_t1=res.t1,
-               otsu_t2=res.t2, pore_threshold_below_peak=res.peak - res.t1,
-               oxide_threshold_below_peak=res.peak - res.t2, coating_area_um2=_f(res.coating_area_um2, 0),
-               oxide_cells=len(res.cells),
-               **{"pore_area_%": _f(res.pore_pct), "oxide_area_%": _f(res.oxide_pct),
-                  "matrix_area_%": _f(res.matrix_pct), "white_area_%": _f(res.white_pct),
-                  "oxide_area_%_thr_min": _f(res.oxide_pct_thr_min), "oxide_area_%_thr_max": _f(res.oxide_pct_thr_max),
-                  "oxide_area_%_erode1px": _f(res.oxide_pct_erode), "oxide_area_%_dilate1px": _f(res.oxide_pct_dilate),
-                  "oxide_area_%_cells_mean": _f(res.cells_mean), "oxide_area_%_cells_SD": _f(res.cells_sd),
-                  "saturated_%": _f(res.saturated_pct, 3)})
-    write_rows(tab / "multiotsu_summary.csv", OTSU, key, [row])
-    update_flags(tab / "multiotsu_summary.csv")
-    write_rows(tab / "multiotsu_columns.csv", CELLS, key, [dict(
-        ids, cell=c["cell"], column=c["column"], row=c["row"], x_from_um=_f(c["x_from_um"], 1),
-        x_to_um=_f(c["x_to_um"], 1), coating_area_um2=_f(c["coating_area_um2"], 0),
-        **{"pore_area_%": _f(c["pore_pct"]), "oxide_area_%": _f(c["oxide_pct"])}) for c in res.cells])
-    if images:
-        rgb = render.otsu_overlay(prep, res.t1, res.t2, res.white)
-        render.add_scale_bar(render.decorate(rgb, prep, columns=columns, rows=rows, cells=res.cells),
-                             px).save(f"{base}.png")
-        render.add_scale_bar(render.oxide_map(prep, res.t1, res.t2 - 1), px).save(f"{base}_oxide_map.png")
-    return tab
-
-
-def update_flags(path):
-    with open(path, newline="", encoding="utf-8") as f:
-        rows = list(csv.DictReader(f))
-    calc = [dict(image=r["image"], t1=float(r["otsu_t1"]), t2=float(r["otsu_t2"]),
-                 pore_pct=float(r["pore_area_%"]), saturated_pct=float(r["saturated_%"]),
-                 peak=float(r["matrix_peak"])) for r in rows]
-    multiotsu.flags(calc)
-    for r, c in zip(rows, calc):
-        r.update(z_t1=_f(c["z_t1"]), z_t2=_f(c["z_t2"]), robust_z_t1=_f(c["robust_z_t1"]),
-                 robust_z_t2=_f(c["robust_z_t2"]), flag=c["flag"], flag_reason=c["flag_reason"])
-    with open(path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=OTSU, extrasaction="ignore")
-        w.writeheader()
-        w.writerows(rows)
