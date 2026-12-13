@@ -1,5 +1,7 @@
 # Coating Analyzer
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25165018.svg)](https://doi.org/10.5281/zenodo.25165018)
+
 Desktop app for measuring **oxide content, porosity and thickness** of thermal-spray coatings from SEM backscattered-electron (BSE) cross-section images. Runs on Windows and macOS; no ImageJ/Fiji installation needed.
 
 ## Download
@@ -73,7 +75,7 @@ Build the app with `build/build_windows.bat` (Windows) or `build/build_mac.sh` (
 
 If you use Coating Analyzer in published work, please cite:
 
-> Özcan, A. (2026). *Coating Analyzer* (Version 1.1.1) [Computer software]. https://github.com/atakanoezcan07/coating-analyzer
+> Özcan, A. (2026). *Coating Analyzer* (Version 1.1.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25165018
 
 GitHub's **Cite this repository** button (from `CITATION.cff`) gives the same reference in APA and BibTeX format.
 
